@@ -1,0 +1,118 @@
+"""月末信号和历史回测共享同一组目标。"""
+import numpy as np
+import pandas as pd
+
+from . import config as cfg
+
+
+def capped_inverse_volatility(volatility: pd.Series, cap: float) -> pd.Series:
+    """Allocate to lower-volatility assets and redistribute excess above the cap."""
+    allocated = pd.Series(0.0, index=volatility.index)
+    remaining = list(volatility.index)
+    # Exact zero volatility is treated as near-zero for finite inverse weights.
+    inverse = 1 / volatility.clip(lower=1e-12)
+    budget = 1.0
+    while remaining and budget > 0:
+        weights = inverse.loc[remaining]
+        proposed = budget * weights / weights.sum()
+        capped = list(proposed[proposed > cap].index)
+        if not capped:
+            allocated.loc[remaining] = proposed
+            break
+        allocated.loc[capped] = cap
+        budget -= cap * len(capped)
+        remaining = [symbol for symbol in remaining if symbol not in capped]
+    return allocated
+
+
+def completed_month_ends(prices: pd.DataFrame, calendar: pd.DatetimeIndex) -> pd.DatetimeIndex:
+    """Return observed closes that match the last exchange session of each month."""
+    observed = prices.groupby(prices.index.to_period("M")).tail(1).index
+    scheduled = calendar[~calendar.to_period("M").duplicated(keep="last")]
+    return observed.intersection(scheduled)
+
+
+def targets(snapshot):
+    prices = snapshot.adjusted
+    assets = prices.loc[:, list(cfg.ASSETS)]
+    momentum = sum(assets / assets.shift(n) - 1 for n in cfg.LOOKBACKS) / len(cfg.LOOKBACKS)
+    vol = assets.pct_change(fill_method=None).rolling(cfg.VOL_WINDOW).std(ddof=1) * np.sqrt(cfg.YEAR)
+    slow = prices.rolling(cfg.SLOW).mean()
+    allowed = (prices.SPY > slow.SPY) & (prices.SPY.rolling(cfg.FAST).mean() > slow.SPY)
+    dates = completed_month_ends(prices, snapshot.calendar)
+    valid = momentum.notna().all(axis=1) & vol.notna().all(axis=1) & slow.notna().all(axis=1)
+    weights = pd.DataFrame(0., index=dates.intersection(prices.index[valid]), columns=cfg.ASSETS)
+    for date in weights.index:
+        scores = momentum.loc[date]
+        if allowed.at[date]:
+            top = scores.loc[list(cfg.SECTORS)].sort_values(ascending=False, kind="stable").head(cfg.TOP_K)
+            # Cap before dropping nonpositive candidates, as in the original monthly rule.
+            allocation = capped_inverse_volatility(vol.loc[date, top.index], cfg.CAP)
+            weights.loc[date, top.index] = allocation.where(top > 0, 0.)
+        defense = scores.loc[list(cfg.DEFENSIVE)]
+        eligible = defense > 0
+        if not allowed.at[date]:
+            eligible &= prices.loc[date, defense.index] > slow.loc[date, defense.index]
+        chosen = defense[eligible].idxmax() if eligible.any() else "SHY"
+        weights.at[date, chosen] = max(0., 1. - weights.loc[date].sum())
+    if weights.empty:
+        raise ValueError("完整月末历史不足")
+    return weights
+
+
+def execute_buffered_rebalance(
+    positions: np.ndarray, cash: float, targets: np.ndarray, directions: np.ndarray, cost_rate: float,
+) -> tuple[np.ndarray, float, float, float]:
+    """Execute the selected deltas, with sales financing buys and proportional fees."""
+    nav = cash + positions.sum()
+    gaps = nav * targets - positions
+    deltas = np.where(np.sign(gaps) == directions, gaps, 0.0)
+    sales = np.maximum(-deltas, 0.0)
+    buys = np.maximum(deltas, 0.0)
+    cash_after_sales = cash + sales.sum() * (1.0 - cost_rate)
+    requested_buys = buys.sum()
+    if requested_buys > 0:
+        buys *= min(1.0, cash_after_sales / ((1.0 + cost_rate) * requested_buys))
+    traded = sales.sum() + buys.sum()
+    fees = traded * cost_rate
+    remaining_cash = max(0.0, cash_after_sales - buys.sum() * (1.0 + cost_rate))
+    return positions - sales + buys, remaining_cash, traded / nav, fees
+
+
+def backtest(snapshot, weights):
+    """From cash at the first execution close. No decisions between month ends."""
+    prices = snapshot.adjusted.loc[cfg.EVALUATION_START:]
+    if prices.empty:
+        raise ValueError("回测历史不足")
+    calendar = snapshot.calendar
+    prior = calendar[calendar < prices.index[0]][-1]
+    if prior not in weights.index:
+        raise ValueError("缺少评估起点前的月末信号")
+    positions = np.zeros(len(cfg.ASSETS))
+    cash = 1.
+    records = []
+    factors = prices.loc[:, list(cfg.ASSETS)].pct_change(fill_method=None) + 1
+    factors.iloc[0] = 1.
+    for day, change in zip(prices.index, factors.to_numpy()):
+        direction = None
+        if prior in weights.index:
+            target = weights.loc[prior, list(cfg.ASSETS)].to_numpy()
+            gap = target - positions / (cash + positions.sum())
+            direction = np.where(abs(gap) > cfg.BUFFER + 1e-12, np.sign(gap), 0.)
+        positions *= change
+        traded = 0.
+        if direction is not None:
+            positions, cash, traded, _ = execute_buffered_rebalance(positions, cash, target, direction, cfg.FEE)
+        records.append((positions.sum() + cash, traded))
+        prior = day
+    result = pd.DataFrame(records, index=prices.index, columns=["Momentum", "turnover"])
+    result["SPY"] = (1 - cfg.FEE) * (prices.SPY / prices.SPY.iloc[0])
+    return result
+
+
+def metrics(nav):
+    returns = nav / nav.shift(1, fill_value=1.) - 1
+    vol = returns.std(ddof=1) * np.sqrt(cfg.YEAR)
+    sharpe = (returns.mean() * cfg.YEAR - cfg.RISK_FREE) / vol if vol > 0 else np.nan
+    return {"累计": nav.iloc[-1] - 1, "年化": nav.iloc[-1] ** (cfg.YEAR / len(nav)) - 1,
+            "年化波动": vol, "Sharpe": sharpe, "最大回撤": (nav / nav.cummax().clip(lower=1) - 1).min()}

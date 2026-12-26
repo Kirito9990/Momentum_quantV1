@@ -2,3 +2,4 @@ numpy==2.3.5
 pandas==2.2.3
 yfinance==0.2.66
 exchange-calendars==4.11.2
+matplotlib==3.10.8

@@ -32,36 +32,30 @@ def completed_month_ends(prices: pd.DataFrame, calendar: pd.DatetimeIndex) -> pd
     return observed.intersection(scheduled)
 
 
-def targets(snapshot, *, dates=None, lookbacks=cfg.LOOKBACKS, absolute=True,
-            inverse_vol=True, market_filter=True, defense_rotation=True, vol_window=cfg.VOL_WINDOW):
+def targets(snapshot, *, vol_window=cfg.ACTIVE_VOL_WINDOW):
     prices = snapshot.adjusted
     assets = prices.loc[:, list(cfg.ASSETS)]
-    momentum = sum(assets / assets.shift(n) - 1 for n in lookbacks) / len(lookbacks)
+    momentum = sum(assets / assets.shift(n) - 1 for n in cfg.LOOKBACKS) / len(cfg.LOOKBACKS)
     if vol_window < 2:
         raise ValueError("样本标准差至少需要两个日收益")
     vol = assets.pct_change(fill_method=None).rolling(vol_window).std(ddof=1) * np.sqrt(cfg.YEAR)
     slow = prices.rolling(cfg.SLOW).mean()
     allowed = (prices.SPY > slow.SPY) & (prices.SPY.rolling(cfg.FAST).mean() > slow.SPY)
-    if dates is None:
-        dates = completed_month_ends(prices, snapshot.calendar)
+    dates = completed_month_ends(prices, snapshot.calendar)
     valid = momentum.notna().all(axis=1) & vol.notna().all(axis=1) & slow.notna().all(axis=1)
     weights = pd.DataFrame(0., index=dates.intersection(prices.index[valid]), columns=cfg.ASSETS)
     for date in weights.index:
         scores = momentum.loc[date]
-        if allowed.at[date] or not market_filter:
+        if allowed.at[date]:
             top = scores.loc[list(cfg.SECTORS)].sort_values(ascending=False, kind="stable").head(cfg.TOP_K)
             # Cap before dropping nonpositive candidates, as in the original monthly rule.
-            allocation = (capped_inverse_volatility(vol.loc[date, top.index], cfg.CAP)
-                          if inverse_vol else pd.Series(1 / cfg.TOP_K, index=top.index))
-            weights.loc[date, top.index] = allocation.where(top > 0, 0.) if absolute else allocation
-        chosen = "SHY"
-        if defense_rotation:
-            defense = scores.loc[list(cfg.DEFENSIVE)]
-            eligible = defense > 0
-            if not allowed.at[date]:
-                eligible &= prices.loc[date, defense.index] > slow.loc[date, defense.index]
-            if eligible.any():
-                chosen = defense[eligible].idxmax()
+            allocation = capped_inverse_volatility(vol.loc[date, top.index], cfg.CAP)
+            weights.loc[date, top.index] = allocation.where(top > 0, 0.)
+        defense = scores.loc[list(cfg.DEFENSIVE)]
+        eligible = defense > 0
+        if not allowed.at[date]:
+            eligible &= prices.loc[date, defense.index] > slow.loc[date, defense.index]
+        chosen = defense[eligible].idxmax() if eligible.any() else "SHY"
         weights.at[date, chosen] = max(0., 1. - weights.loc[date].sum())
     if weights.empty:
         raise ValueError("完整月末历史不足")
@@ -87,7 +81,7 @@ def execute_buffered_rebalance(
     return positions - sales + buys, remaining_cash, traded / nav, fees
 
 
-def simulate(snapshot, weights, *, buffer=cfg.BUFFER, cost_rate=cfg.FEE):
+def simulate(snapshot, weights, *, buffer=cfg.ACTIVE_BUFFER, cost_rate=cfg.FEE):
     """Record previous-close decisions, next-close fills, and post-fill values."""
     prices = snapshot.adjusted.loc[cfg.EVALUATION_START:]
     if prices.empty:
@@ -117,14 +111,6 @@ def simulate(snapshot, weights, *, buffer=cfg.BUFFER, cost_rate=cfg.FEE):
         prior = day
     return pd.DataFrame(records, index=prices.index,
                         columns=["Momentum", "turnover", "fees", "checked", *symbols])
-
-
-def backtest(snapshot, weights, *, buffer=cfg.BUFFER):
-    """Original CLI outputs, including its legacy SPY entry-cost approximation."""
-    prices = snapshot.adjusted.loc[cfg.EVALUATION_START:]
-    result = simulate(snapshot, weights, buffer=buffer)[["Momentum", "turnover"]].copy()
-    result["SPY"] = (1 - cfg.FEE) * (prices.SPY / prices.SPY.iloc[0])
-    return result
 
 
 def metrics(nav):

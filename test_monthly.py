@@ -9,7 +9,7 @@ import pandas as pd
 from src.etf_momentum import config as c
 from src.etf_momentum.data_loader import trading_calendar, validate_snapshot
 from src.etf_momentum.sizing import estimate, parse_holdings
-from src.etf_momentum.strategy import backtest, capped_inverse_volatility, targets
+from src.etf_momentum.strategy import simulate, capped_inverse_volatility, targets
 
 
 def market():
@@ -32,7 +32,7 @@ class MonthlyTests(unittest.TestCase):
         snap.adjusted.loc["2019-07-10":"2019-07-15", ["XLK", "SPY"]] = 30.
         after = targets(snap)
         pd.testing.assert_frame_equal(w.loc[:"2019-06-28"], after.loc[:"2019-06-28"])
-        ledger = backtest(snap, after)
+        ledger = simulate(snap, after)
         self.assertGreater(ledger.turnover.iloc[0], 0)
         self.assertTrue(ledger.turnover.loc["2019-07-02":"2019-07-31"].eq(0).all())
         self.assertLess(ledger.Momentum.loc["2019-07-10"], 0.85)
@@ -42,7 +42,7 @@ class MonthlyTests(unittest.TestCase):
         w = targets(snap)
         w.loc["2019-07-31"] = 0.
         w.loc["2019-07-31", "SHY"] = 1.
-        result = backtest(snap, w)
+        result = simulate(snap, w)
         self.assertEqual(result.turnover.loc["2019-07-31"], 0)
         self.assertGreater(result.turnover.loc["2019-08-01"], 1.9)
 

@@ -20,7 +20,7 @@ def parse_holdings(value: str, tickers: tuple[str, ...] = cfg.MONTHLY_ETFS) -> d
     return holdings
 
 
-def estimate(weights, closes, cash, holdings, *, buffer=cfg.BUFFER):
+def estimate(weights, closes, cash, holdings, *, buffer=cfg.ACTIVE_BUFFER):
     if not cash.is_finite() or cash < 0:
         raise ValueError("请使用非负的模拟现金美元值")
     tickers = sorted(set(weights.index) | set(holdings))

@@ -18,13 +18,13 @@
 | 中，估值与比较 | Yahoo 复权价含拆股及股息调整，已逐日查完整性、列范围及正值，无填补。研究中不再加股息。复权数据视作总收益代理，缺少独立公司行动账本、点时供应商版本与真实结算复核。动态资产配置与 SPY 曝险不同，增加等权行业及 SPY/SHY 基准。 [Yahoo 复权价说明](https://help.yahoo.com/kb/SLN28256.html) |
 | 低，基准费用 | 原手动 CLI 的 SPY 初始净值使用 $1-c$，新研究统一为资金约束下的 $1/(1+c)$。5 bps 下初始差约 0.0025 bps。旧 SPY 输出留档，研究基准均走同一成交函数。 |
 
-**修改前后对账。** 截至 2026-11-30 和 2026-12-11 两份快照均为 90 个月末信号，分别 1,865 和 1,874 场。修改前后的目标权重、逐日策略及旧 SPY 净值、双边换手逐值一致，最大绝对差为 0。12-11 快照 Baseline 的 14.78% CAGR、0.815 夏普及 −15.73% 回撤一致。[原验证记录](verification.md)
+**修改前后对账。** 截至 2026-11-30 和 2026-12-11 两份快照均为 90 个月末信号，分别 1,865 和 1,874 场。修改前后的目标权重、逐日策略及旧 SPY 净值、双边换手逐值一致，最大绝对差为 0。12-11 快照 Baseline 的 14.78% CAGR、0.815 夏普及 −15.73% 回撤一致。[归档验证记录](https://github.com/Kirito9990/Momentum_quantV1/blob/faa4c6ea742fd64c8dd6d6a2b5fe64d9c0bcacd6/reports/verification.md)
 
 ## 共同区间结果
 
-![共同区间净值与回撤](equity-drawdown.png)
+[查看当前参数、原版与 SPY 的同区间净值和回撤](equity-drawdown.png)
 
-竖线为历史分段边界。下表成本为累计实际扣费除以区间初始资本，净值单位化为 1。日波动以样本标准差乘 $\sqrt{252}$，夏普为 $(252\bar r-0.02)/\sigma_{ann}$。CAGR 为 $V_T^{252/N}-1$，最大回撤为 $\min_t(V_t/\max_{s\le t}V_s-1)$，初始 1 纳入高点。换手为日均双边换手乘 252。
+图中竖线为历史分段边界。下表成本为累计实际扣费除以区间初始资本，净值单位化为 1。日波动以样本标准差乘 $\sqrt{252}$，夏普为 $(252\bar r-0.02)/\sigma_{ann}$。CAGR 为 $V_T^{252/N}-1$，最大回撤为 $\min_t(V_t/\max_{s\le t}V_s-1)$，初始 1 纳入高点。换手为日均双边换手乘 252。
 
 | 单边 5 bps | 累计净收益 | CAGR | 年化波动 | 夏普 | 最大回撤 | 年化换手 | 累计成本 |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -72,10 +72,10 @@
 ```powershell
 python research.py --snapshot data_cache/prices.csv
 # 安装 requirements.txt 后可以重绘曲线
-python research.py --snapshot data_cache/prices.csv --figure reports/equity-drawdown.png
+python research.py --compare-profiles --snapshot data_cache/prices.csv --figure reports/equity-drawdown.png
 python -m unittest -q
 ```
 
-公开的 [summary.csv](summary.csv) 为既有实验的 38 条聚合结果，涵盖 5 bps 的全期对照、4 个频率的全部成本档，以及频率与 SPY 的前后段对照。百分比列使用百分点，例如 `14.78` 表示 14.78%。年化换手为双边口径，累计成本相对于各区间起始资本。CSV 不含原始行情或逐日时间序列。
+公开的 [summary.csv](summary.csv) 为既有实验的 50 条聚合结果，新增 12 条当前配置的分段成本结果，也保留 5 bps 的全期对照、4 个频率的全部成本档，以及频率与 SPY 的前后段对照。百分比列使用百分点，例如 `14.78` 表示 14.78%。年化换手为双边口径，累计成本相对于各区间起始资本。CSV 不含原始行情或逐日时间序列。
 
-本地输出 `data_cache/study/metrics.csv` 包含 16 组、4 个成本档、6 个区间的 384 条结果和全部指标，`equity-5bps.csv` 提供逐日净值。11 项测试通过。
+本地输出 `data_cache/study/metrics.csv` 包含 16 组、4 个成本档、6 个区间的 384 条结果和全部指标，`equity-5bps.csv` 提供逐日净值。原验证包含 11 项测试。

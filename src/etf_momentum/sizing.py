@@ -20,7 +20,7 @@ def parse_holdings(value: str, tickers: tuple[str, ...] = cfg.MONTHLY_ETFS) -> d
     return holdings
 
 
-def estimate(weights, closes, cash, holdings):
+def estimate(weights, closes, cash, holdings, *, buffer=cfg.BUFFER):
     if not cash.is_finite() or cash < 0:
         raise ValueError("请使用非负的模拟现金美元值")
     tickers = sorted(set(weights.index) | set(holdings))
@@ -29,7 +29,7 @@ def estimate(weights, closes, cash, holdings):
     if nav <= 0:
         raise ValueError("现金和持仓不能同时为零")
     fee, reserve, cushion, buffer = map(lambda v: Decimal(str(v)),
-                                        (cfg.FEE, cfg.CASH_RESERVE, cfg.GAP_BUFFER, cfg.BUFFER))
+                                        (cfg.FEE, cfg.CASH_RESERVE, cfg.GAP_BUFFER, buffer))
     total = sum(Decimal(str(w)) for w in weights)
     changes = {}
     for s in tickers:

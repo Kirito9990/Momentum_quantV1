@@ -18,7 +18,10 @@ FEE = 0.0005
 RISK_FREE, YEAR = 0.02, 252
 CASH_RESERVE, GAP_BUFFER = 0.005, 0.02
 
-# Fixed research scenarios. The manual monthly entry uses the settings above.
+# Active monthly settings. VOL_WINDOW and BUFFER retain the archived baseline.
+ACTIVE_VOL_WINDOW, ACTIVE_BUFFER = 20, 0.10
+
+# Fixed research scenarios.
 STUDY_COST_BPS = (0, 5, 10, 20)
 STUDY_SHORT_WINDOWS = (58, 116, 232)
 STUDY_LONG_WINDOWS = (65, 130, 258)

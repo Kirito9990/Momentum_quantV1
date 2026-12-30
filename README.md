@@ -1,71 +1,43 @@
 # U.S. Sector ETF Momentum
 
-A quantitative research project on long-only U.S. sector rotation, developed for the FundConnectHK simulated trading competition. The study asks whether faster signal checks or added risk controls improve historical performance after transaction costs.
+English | [简体中文](README.zh-CN.md)
 
-**The full-period evidence supports keeping the monthly baseline.** It had a higher net Sharpe than the faster variants at 5 basis points per side, with markedly fewer trade days. Daily and weekly checks led in the later historical segment, so the result depends on the period.
+Monthly sector rotation with a reproducible next-close backtest. The latest revision adopts **20-session volatility and a 10-percentage-point rebalance buffer**. The original 60-session/5-point profile remains available for comparison.
 
-## Strategy
+## Results at a glance
 
-1. Rank 11 sector ETFs by the mean of their 63-, 126-, and 252-session adjusted-price returns.
-2. Select the top three when SPY's close and 50-session moving average both exceed its 200-session moving average. Allocate using inverse 60-session volatility, capped at 50% per sector, then redirect weights assigned to nonpositive momentum.
-3. Allocate residual weight to eligible TLT or GLD, with SHY as fallback. At a completed month-end close, a weight gap above five percentage points qualifies for a trade at the next session's close.
+Historical simulation, **July 2019–December 2026**, 1,874 trading sessions, net of **5 bps per side**.
 
-## Historical results
+| Profile | CAGR | Sharpe | Max drawdown | Annualized two-way turnover | Trade days |
+|---|---:|---:|---:|---:|---:|
+| **Active monthly · 20 / 10 pp** | **15.57%** | **0.861** | −15.73% | 823.21% | 64 |
+| Original monthly · 60 / 5 pp | 14.78% | 0.815 | −15.73% | 826.60% | 57 |
+| SPY buy and hold | 13.99% | 0.662 | −33.72% | 13.44% | 1 |
 
-The common window spans **July 1, 2019 to December 11, 2026**, covering 1,874 trading sessions. The table shows **historical simulated** performance net of **5 bps per side**. Sharpe uses a 2% annual reference rate.
+![Historical net equity and drawdown for the active profile, original baseline, and SPY](reports/equity-drawdown.png)
 
-| Strategy | CAGR | Annualized volatility | Sharpe | Max drawdown |
-|---|---:|---:|---:|---:|
-| Monthly momentum | **14.78%** | 16.04% | **0.815** | −15.73% |
-| SPY buy and hold | 13.99% | 19.69% | 0.662 | −33.72% |
-| Monthly equal-weight sectors | 12.20% | 18.34% | 0.611 | −36.17% |
-| Simple 126-session momentum | 10.43% | 19.41% | 0.506 | −29.08% |
-| 70% SPY / 30% SHY | 10.55% | 13.58% | 0.659 | −23.62% |
+## How it works
 
-[Full research report (Chinese)](reports/research.md) · [Net equity and drawdown chart](reports/equity-drawdown.png) · [Aggregate results CSV](reports/summary.csv)
+1. Rank 11 U.S. sector ETFs by the mean of 63-, 126-, and 252-session returns. Consider the top three when both SPY's price and SMA50 exceed SMA200.
+2. Allocate by inverse realized volatility, with a 50% target cap per sector. Remove nonpositive momentum candidates. Allocate residual weight to eligible TLT or GLD, with SHY as fallback.
+3. At the completed month-end close, record trade directions for weight gaps above the buffer. Simulate fills at the next session's close and charge costs on executed buys and sells.
 
-![Net equity and drawdowns for monthly momentum and three benchmarks](reports/equity-drawdown.png)
+## What the research found
 
-## Rebalancing and trading costs
+- A 54-configuration grid tested signal frequency, momentum horizons, and the SPY trend filter. Monthly checks led in 17 of 18 matched cases at 5 bps per side. [Parameter grid](reports/parameter-sensitivity.md)
+- Shorter volatility estimation improved historical Sharpe in most matched comparisons and increased trading. A wider buffer reduced turnover from 874.32% to 823.21% in the 20-session profile. The active profile still traded on seven more days than the original. [Consolidated research](reports/core-research-summary.md)
+- Expanding the universe from 11 to 17 and 24 ETFs lowered historical Sharpe in this study. [Universe study](reports/universe-sensitivity.md)
+- The sample already informed parameter selection. Independent validation requires new data. Fractional next-close fills, a fixed ETF universe, and different market exposures limit interpretation. [Baseline and methods](reports/research.md) · [Aggregate results CSV](reports/summary.csv)
 
-| Signal check | Trade days at 5 bps | Sharpe at 5 bps | CAGR at 0 bps | CAGR at 5 bps | CAGR at 10 bps | CAGR at 20 bps |
-|---|---:|---:|---:|---:|---:|---:|
-| Daily | 319 | 0.742 | 15.15% | 13.15% | 11.15% | 7.32% |
-| Weekly | 138 | 0.788 | 14.92% | 14.01% | 13.12% | 11.54% |
-| Biweekly | 100 | 0.525 | 10.15% | 9.50% | 8.84% | 7.56% |
-| Monthly | **57** | **0.815** | 15.25% | 14.78% | 14.31% | 13.37% |
+## Reproduce
 
-Daily checking had a slightly higher full-period Sharpe at zero cost, 0.854 versus 0.840. Applying 5 bps per side reversed the ranking. The comparison holds the signal, allocation, and execution rules fixed across frequencies.
-
-## Ablation findings
-
-- Removing the SPY entry gate widened maximum drawdown from **−15.73% to −30.46%**.
-- Using 126-session momentum alone reduced CAGR from **14.78% to 7.61%** in this window.
-- Equal weighting and inverse-volatility weighting gave similar full-period results. Using SHY for all defensive exposure lowered drawdown slightly and reduced CAGR to 11.21%.
-- The positive-momentum filter did not change the 90 monthly targets in this snapshot. The buffer had a modest effect on trading costs.
-
-## Limits
-
-The fixed ETF universe and different market exposures affect benchmark comparisons. The model uses fractional shares and next-close execution, with no broker fill or market-impact validation. Both historical segments had already been examined. **Independent out-of-sample validation** requires new observations after the rules are frozen.
-
-## Reproduce locally
-
-Use Python 3.12. Install dependencies in a virtual environment, then run the offline tests.
+Use Python 3.12. The historical snapshot is kept locally and excluded from Git. A fresh Yahoo Finance download may change the cutoff or revised history.
 
 ```sh
 python -m pip install -r requirements.txt
 python -m unittest -q
-```
-
-```sh
-# Build a fresh, local Yahoo Finance snapshot and inspect the monthly signal.
 python momentum.py --backtest
-
-# Run the study with a locally saved, validated snapshot.
-python research.py --snapshot data_cache/prices.csv
-
-# Optionally regenerate the equity and drawdown chart.
-python research.py --snapshot data_cache/prices.csv --figure reports/equity-drawdown.png
+python research.py --compare-profiles --snapshot data_cache/prices.csv
 ```
 
-The chart and CSV are derived research outputs. The raw price snapshot stays local. The report records the original snapshot's end date and SHA-256. A fresh download may have a different cutoff and revised vendor data, so it can reproduce the method with different numbers. [Original baseline verification](reports/verification.md)
+Use `python momentum.py --baseline` to inspect the original profile, or add `--shares` for manual whole-share estimates with hypothetical cash and positions.

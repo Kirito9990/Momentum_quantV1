@@ -155,14 +155,53 @@ def run(snapshot, output, figure=None):
     return summary
 
 
+def compare_profiles(snapshot, output, figure=None):
+    """Compare the active settings with the original monthly defaults."""
+    dates = snapshot.adjusted.loc[cfg.EVALUATION_START:].index
+    spy_returns = snapshot.adjusted.SPY.pct_change(fill_method=None).loc[dates].copy()
+    spy_returns.iloc[0] = 0.
+    active = targets(snapshot, vol_window=cfg.ACTIVE_VOL_WINDOW)
+    baseline = targets(snapshot)
+    first_signal = baseline.index[baseline.index < dates[0]][-1]
+    spy = fixed_targets(pd.DatetimeIndex([first_signal]), {"SPY": 1.})
+    profiles = (
+        ("Active monthly (20/10)", active, cfg.ACTIVE_BUFFER),
+        ("Original monthly (60/5)", baseline, cfg.BUFFER),
+        ("SPY buy & hold", spy, 0.),
+    )
+    periods = {"Full": (cfg.EVALUATION_START, None),
+               "Earlier": cfg.STUDY_REGIMES["Earlier"], "Later": cfg.STUDY_REGIMES["Later"]}
+    records, nav = [], {}
+    for fee in cfg.STUDY_COST_BPS:
+        for name, weights, buffer in profiles:
+            ledger = simulate(snapshot, weights, buffer=buffer, cost_rate=fee / 10_000)
+            for period, section in periods.items():
+                if not ledger.loc[slice(*section)].empty:
+                    records.append(dict(Strategy=name, Period=period, Cost_bps=fee,
+                                        **summarize(ledger, section, spy_returns)))
+            if fee == round(cfg.FEE * 10_000):
+                nav[name] = ledger.Momentum
+    output.mkdir(parents=True, exist_ok=True)
+    result = pd.DataFrame(records)
+    result.to_csv(output / "profile-comparison.csv", index=False, encoding="utf-8-sig")
+    if figure:
+        figure.parent.mkdir(parents=True, exist_ok=True)
+        make_figure(nav, figure)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, default=cfg.MONTHLY_CACHE)
     parser.add_argument("--output", type=Path, default=Path("data_cache/study"))
     parser.add_argument("--figure", type=Path, help="Optional PNG. Requires Matplotlib.")
+    parser.add_argument("--compare-profiles", action="store_true", help="Compare active and original monthly settings")
     args = parser.parse_args()
     snapshot = read_cached_snapshot(args.snapshot)
-    summary = run(snapshot, args.output, args.figure)
+    if args.compare_profiles:
+        summary = compare_profiles(snapshot, args.output, args.figure)
+    else:
+        summary = run(snapshot, args.output, args.figure)
     used = summary.query("Period == 'Full' and Cost_bps == 5")
     print(used[["Strategy", "累计", "年化", "年化波动", "Sharpe", "最大回撤",
                 "Turnover", "Costs"]].to_string(index=False, float_format=lambda x: f"{x:.4f}"))

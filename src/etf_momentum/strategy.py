@@ -33,11 +33,13 @@ def completed_month_ends(prices: pd.DataFrame, calendar: pd.DatetimeIndex) -> pd
 
 
 def targets(snapshot, *, dates=None, lookbacks=cfg.LOOKBACKS, absolute=True,
-            inverse_vol=True, market_filter=True, defense_rotation=True):
+            inverse_vol=True, market_filter=True, defense_rotation=True, vol_window=cfg.VOL_WINDOW):
     prices = snapshot.adjusted
     assets = prices.loc[:, list(cfg.ASSETS)]
     momentum = sum(assets / assets.shift(n) - 1 for n in lookbacks) / len(lookbacks)
-    vol = assets.pct_change(fill_method=None).rolling(cfg.VOL_WINDOW).std(ddof=1) * np.sqrt(cfg.YEAR)
+    if vol_window < 2:
+        raise ValueError("样本标准差至少需要两个日收益")
+    vol = assets.pct_change(fill_method=None).rolling(vol_window).std(ddof=1) * np.sqrt(cfg.YEAR)
     slow = prices.rolling(cfg.SLOW).mean()
     allowed = (prices.SPY > slow.SPY) & (prices.SPY.rolling(cfg.FAST).mean() > slow.SPY)
     if dates is None:
@@ -117,10 +119,10 @@ def simulate(snapshot, weights, *, buffer=cfg.BUFFER, cost_rate=cfg.FEE):
                         columns=["Momentum", "turnover", "fees", "checked", *symbols])
 
 
-def backtest(snapshot, weights):
+def backtest(snapshot, weights, *, buffer=cfg.BUFFER):
     """Original CLI outputs, including its legacy SPY entry-cost approximation."""
     prices = snapshot.adjusted.loc[cfg.EVALUATION_START:]
-    result = simulate(snapshot, weights)[["Momentum", "turnover"]].copy()
+    result = simulate(snapshot, weights, buffer=buffer)[["Momentum", "turnover"]].copy()
     result["SPY"] = (1 - cfg.FEE) * (prices.SPY / prices.SPY.iloc[0])
     return result
 

@@ -23,6 +23,10 @@ July 1, 2019 to December 11, 2026 · 1,874 trading sessions · Net of 5 bps per 
 - Size by inverse realized volatility with a 50% sector target cap, then remove candidates with nonpositive momentum. Unallocated weight goes to eligible TLT or GLD, with SHY as fallback.
 - Research compared rebalancing frequencies, signal windows, and market filters across 54 configurations, with follow-up tests on sizing, rebalance buffers, and the ETF universe. The wider buffer reduced turnover relative to the narrower-buffer variant.
 
+### Research findings and experiment log
+
+Start with the [experiment roadmap](reports/experiments.md) for the hypotheses, matched controls, results, and decisions. The detailed pages retain the full [54-cell parameter grid](reports/parameter-sensitivity.md), [27 volatility comparisons](reports/volatility-lookback.md), [ETF universe tests](reports/universe-sensitivity.md), and [core parameter follow-ups](reports/core-research-summary.md).
+
 The return and risk figures are simulated. SPY has different equity exposure. Parameter selection uses the historical sample shown, while independent validation requires new observations.
 
 ## Reproduce

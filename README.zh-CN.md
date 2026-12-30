@@ -21,6 +21,10 @@
 - 用倒数波动率分配权重，单行业目标上限 50%，再剔除非正动量的入围者。剩余份额由合格的 TLT 或 GLD 承接，SHY 兜底。
 - 研究比较了 54 组调仓频率、动量周期和趋势过滤参数，并补充估波窗口、缓冲和股票池对照。扩大缓冲较窄缓冲版本降低了换手。
 
+### 研究发现与实验过程
+
+从[实验过程总览](reports/experiments.md)可以按顺序查看每轮假设、控制变量、结果与参数决策。完整数据见 [54 组参数网格](reports/parameter-sensitivity.md)、[27 组估波窗口比较](reports/volatility-lookback.md)、[ETF 股票池](reports/universe-sensitivity.md)和[核心参数补充实验](reports/core-research-summary.md)。
+
 数据为历史模拟。SPY 的权益敞口与组合不同。参数筛选使用过该段历史，独立验证需要冻结后新产生的数据。
 
 ## 本地复核

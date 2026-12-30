@@ -25,7 +25,7 @@ July 1, 2019 to December 11, 2026 · 1,874 trading sessions · Net of 5 bps per 
 
 ### Research findings and experiment log
 
-Start with the [experiment roadmap](reports/experiments.md) for the hypotheses, matched controls, results, and decisions. The detailed pages retain the full [54-cell parameter grid](reports/parameter-sensitivity.md), [27 volatility comparisons](reports/volatility-lookback.md), [ETF universe tests](reports/universe-sensitivity.md), and [core parameter follow-ups](reports/core-research-summary.md).
+Start with the [English research process and findings](reports/experiments-en.md) for the hypotheses, controls, results, and rationale for the current configuration. The [Chinese experiment overview](reports/experiments.md) links to the full tables, including the [54-cell parameter grid](reports/parameter-sensitivity.md), [27 volatility comparisons](reports/volatility-lookback.md), [ETF universe tests](reports/universe-sensitivity.md), and [core parameter follow-ups](reports/core-research-summary.md).
 
 The return and risk figures are simulated. SPY has different equity exposure. Parameter selection uses the historical sample shown, while independent validation requires new observations.
 

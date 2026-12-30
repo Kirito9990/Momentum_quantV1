@@ -23,7 +23,7 @@
 
 ### 研究发现与实验过程
 
-从[实验过程总览](reports/experiments.md)可以按顺序查看每轮假设、控制变量、结果与参数决策。完整数据见 [54 组参数网格](reports/parameter-sensitivity.md)、[27 组估波窗口比较](reports/volatility-lookback.md)、[ETF 股票池](reports/universe-sensitivity.md)和[核心参数补充实验](reports/core-research-summary.md)。
+从[实验过程总览](reports/experiments.md)可以按顺序查看每轮假设、控制变量、结果与参数决策。完整报告包括[原始基线与模块消融](reports/original-ablation.md)、[趋势过滤对照](reports/trend-filter-experiment.md)、[54 组参数网格](reports/parameter-sensitivity.md)、[27 组估波窗口比较](reports/volatility-lookback.md)、[ETF 股票池](reports/universe-sensitivity.md)和[核心参数补充实验](reports/core-research-summary.md)。
 
 数据为历史模拟。SPY 的权益敞口与组合不同。参数筛选使用过该段历史，独立验证需要冻结后新产生的数据。
 

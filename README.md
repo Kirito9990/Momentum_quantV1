@@ -15,7 +15,7 @@ July 1, 2019 to December 11, 2026 · 1,874 trading sessions · Net of 5 bps per 
 
 ![Net equity and maximum drawdown comparison for monthly momentum and SPY](reports/equity-drawdown.svg)
 
-[Open the vector chart](reports/equity-drawdown.svg) · [Research notes](reports/research.md) · [Results and costs CSV](reports/summary.csv)
+[Open the vector chart](reports/equity-drawdown.svg) · [Research report and reproduction](reports/research-en.md) · [Results and costs CSV](reports/summary.csv)
 
 ## Strategy and research
 
@@ -25,7 +25,16 @@ July 1, 2019 to December 11, 2026 · 1,874 trading sessions · Net of 5 bps per 
 
 ### Research findings and experiment log
 
-Start with the [English research process and findings](reports/experiments-en.md) for the hypotheses, controls, results, and rationale for the current configuration. The [Chinese experiment overview](reports/experiments.md) links to the full tables, including the [54-cell parameter grid](reports/parameter-sensitivity.md), [27 volatility comparisons](reports/volatility-lookback.md), [ETF universe tests](reports/universe-sensitivity.md), and [core parameter follow-ups](reports/core-research-summary.md).
+Start with the [English research overview](reports/experiments-en.md) for the hypotheses, controls, findings, and rationale for the current configuration.
+
+- [Baseline replication, rebalancing frequency, and ablations](reports/original-ablation-en.md)
+- [SPY trend-filter comparison](reports/trend-filter-experiment-en.md)
+- [All 54 parameter configurations](reports/parameter-sensitivity-en.md)
+- [ETF universe comparison and full constituent lists](reports/universe-sensitivity-en.md)
+- [All 27 volatility lookback configurations](reports/volatility-lookback-en.md)
+- [Core parameter study and the choice of a 20-session window and 10-point buffer](reports/core-research-summary-en.md)
+
+The [Chinese research overview and reports](reports/experiments.md) contain the same studies and tables.
 
 The return and risk figures are simulated. SPY has different equity exposure. Parameter selection uses the historical sample shown, while independent validation requires new observations.
 

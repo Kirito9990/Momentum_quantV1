@@ -1,6 +1,6 @@
 # 实验过程与研究发现
 
-[English README](../README.md) · [中文首页](../README.zh-CN.md) · [现行策略与复算](research.md)
+[English overview and reports](experiments-en.md) · [中文首页](../README.zh-CN.md) · [现行策略与复算](research.md)
 
 这份记录从原始策略复核开始，保留假设、控制变量、结果和决定。研究者提出问题、确定实验范围及采用的参数。Codex 协助实现实验、核对数据和整理报告。当前手动入口使用 **20 日估波、10 个百分点调仓缓冲**。下列旧参数只用于说明历史对照关系。
 
